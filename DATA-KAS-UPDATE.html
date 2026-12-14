@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pendataan Uang Kas</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--green:#16834b;--green2:#0e6b3b;--pale:#e9f7ef;--bg:#f4faf6;--ink:#183328;--muted:#668074;--line:#dcebe1;--red:#c0392b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+button,input,select{font:inherit}button{cursor:pointer;border:0;border-radius:10px;padding:11px 15px;font-weight:700}
+.primary{background:var(--green);color:white}.primary:hover{background:var(--green2)}.soft{background:var(--pale);color:var(--green2)}.danger{background:#fdecea;color:var(--red)}.plain{background:white;border:1px solid var(--line);color:var(--ink)}
+header{background:var(--green);color:white;padding:14px max(16px,calc((100% - 1120px)/2));display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap}
+.brand{font-weight:850;font-size:19px;letter-spacing:.2px}.brand small{display:block;font-size:11px;font-weight:500;opacity:.85}
+nav{display:flex;gap:7px;flex-wrap:wrap}nav button{background:#ffffff20;color:white;padding:9px 12px}nav button.active,nav button:hover{background:white;color:var(--green2)}
+.wrap{max-width:1120px;margin:24px auto;padding:0 16px}.hidden{display:none!important}
+.login-shell{min-height:100vh;display:grid;place-items:center;padding:20px;background:linear-gradient(145deg,#e7f7ed,#f8fcf9)}
+.login-card{width:min(100%,420px);background:white;border:1px solid var(--line);border-radius:22px;padding:28px;box-shadow:0 18px 50px #174b2b12}
+.logo{width:58px;height:58px;border-radius:18px;background:var(--pale);display:grid;place-items:center;color:var(--green);font-size:29px;margin-bottom:14px}
+h1{font-size:25px;margin:0 0 5px}h2{font-size:21px;margin:0 0 5px}h3{font-size:16px;margin:0}
+.muted{color:var(--muted)}.field{display:grid;gap:6px;margin:16px 0}.field label{font-size:13px;font-weight:750;color:#345546}
+input,select{width:100%;padding:12px 13px;border:1px solid #cfe1d5;border-radius:10px;background:white;color:var(--ink);outline:none}
+input:focus,select:focus{border-color:var(--green);box-shadow:0 0 0 3px #16834b18}
+.login-card .primary{width:100%;margin-top:7px}.hint{font-size:12px;margin-top:13px}
+.topline{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap;margin-bottom:18px}
+.search{max-width:360px;min-width:min(100%,260px)}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:18px 0}
+.stat{background:white;border:1px solid var(--line);border-radius:15px;padding:17px}.stat span{display:block;color:var(--muted);font-size:12px;font-weight:700}.stat strong{font-size:22px;display:block;margin-top:4px}
+.panel{background:white;border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:16px}
+.table-wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;min-width:500px}th,td{text-align:left;padding:12px 10px;border-bottom:1px solid #edf3ef}th{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px}td.amount{text-align:right;font-weight:800;white-space:nowrap}th:last-child{text-align:right}
+.member-row{cursor:pointer}.member-row:hover{background:#f5fbf7}.member-name{font-weight:800;color:var(--green2);background:none;padding:0;text-align:left}
+.actions{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}.actions button{padding:7px 10px;font-size:12px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}.form-grid .full{grid-column:1/-1}
+.form-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.detail-head{display:flex;align-items:center;gap:12px;margin-bottom:16px}.detail-title{border:0;background:none;padding:0;color:var(--green2);font-size:21px;font-weight:850;text-align:left}
+.empty{text-align:center;color:var(--muted);padding:30px 12px}
+.toast{position:fixed;inset:0;display:grid;place-items:center;background:#10281b55;z-index:20;padding:18px}.toast-card{background:#e3f8e9;color:#126236;border:1px solid #9bd4ad;border-radius:16px;padding:22px 28px;text-align:center;box-shadow:0 18px 60px #0002;font-weight:850;min-width:min(100%,300px)}
+.toast-card .check{font-size:32px;display:block;margin-bottom:5px}
+.error{color:#b42318;background:#fff1f0;border:1px solid #ffd1cc;padding:10px;border-radius:9px;margin:10px 0;font-size:13px}
+.info{font-size:12px;color:var(--muted);margin-top:10px}
+@media(max-width:650px){header{padding:12px 14px}.brand{font-size:16px}nav{width:100%}nav button{flex:1;padding:9px 5px;font-size:12px}.wrap{margin:17px auto;padding:0 12px}.stats{grid-template-columns:1fr 1fr}.stat{padding:13px}.stat strong{font-size:18px}.panel{padding:14px}.form-grid{grid-template-columns:1fr}.form-grid .full{grid-column:auto}.topline{display:block}.search{max-width:none;margin-top:13px}}
+</style>
+</head>
+<body>
+<section id="loginView" class="login-shell">
+ <div class="login-card">
+  <div class="logo">♧</div><h1>DATA KAS</h1><div class="muted">Silakan masuk untuk melanjutkan</div>
+  <div class="field"><label for="role">USER</label><select id="role"><option value="ANGGOTA">ANGGOTA</option><option value="ADMIN">ADMIN</option></select></div>
+  <div class="field"><label for="pin">PIN (4 DIGIT ANGKA)</label><input id="pin" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" placeholder="Masukkan PIN" autocomplete="off"></div>
+  <div id="loginError" class="error hidden"></div>
+  <button id="loginBtn" class="primary">MASUK</button>
+  <div class="hint muted">PIN harus terdiri dari tepat 4 angka.</div>
+ </div>
+</section>
+<div id="appView" class="hidden">
+<header>
+ <div class="brand">♧ PENDATAAN UANG KAS <small id="roleLabel">AREA ADMIN</small></div>
+ <nav id="adminNav" class="hidden">
+  <button data-page="dashboard" class="active">DASHBOARD</button><button data-page="input">INPUT</button><button data-page="settings">PENGATURAN</button>
+ </nav>
+ <button id="logoutBtn" class="soft">KELUAR</button>
+</header>
+<main class="wrap">
+ <section id="dashboardPage">
+  <div class="topline"><div><h2>DASHBOARD</h2><div class="muted">Ringkasan uang kas setiap anggota (sesuai urutan daftar nama)</div></div><input id="searchBox" class="search" placeholder="⌕  Cari nama anggota..."></div>
+  <div class="stats"><div class="stat"><span>TOTAL SELURUH KAS</span><strong id="grandTotal">Rp0</strong></div><div class="stat"><span>JUMLAH ANGGOTA</span><strong id="memberCount">0</strong></div></div>
+  <div class="panel"><div class="table-wrap"><table><thead><tr><th>NAMA ANGGOTA</th><th style="text-align:right">TOTAL NOMINAL</th></tr></thead><tbody id="dashboardRows"></tbody></table></div><div id="dashboardEmpty" class="empty hidden">Data anggota tidak ditemukan.</div></div>
+ </section>
+ <section id="detailPage" class="hidden">
+  <div class="panel">
+   <div class="detail-head"><button id="backBtn" class="soft">← Dashboard</button><div><button id="detailMemberName" class="detail-title"></button><div class="muted">Ketuk nama anggota untuk kembali ke dashboard</div></div></div>
+   <div class="stats"><div class="stat"><span>TOTAL NOMINAL</span><strong id="detailTotal">Rp0</strong></div><div class="stat"><span>JUMLAH TRANSAKSI</span><strong id="detailCount">0</strong></div></div>
+   <div class="table-wrap"><table><thead><tr><th>TANGGAL</th><th>JUMLAH NOMINAL</th><th id="detailActionHead">AKSI</th></tr></thead><tbody id="detailRows"></tbody></table></div><div id="detailEmpty" class="empty hidden">Belum ada pemasukan untuk anggota ini.</div>
+  </div>
+ </section>
+ <section id="inputPage" class="hidden">
+  <div class="panel"><h2 id="inputHeading">INPUT TRANSAKSI</h2><div class="muted">Masukkan pemasukan uang kas anggota</div>
+   <form id="transactionForm"><input type="hidden" id="transactionId">
+    <div class="form-grid">
+     <div class="field"><label for="txDate">TANGGAL</label><input id="txDate" type="date" required></div>
+     <div class="field"><label for="txName">NAMA</label><select id="txName" required></select></div>
+     <div class="field full"><label for="txAmount">JUMLAH NOMINAL (RUPIAH)</label><input id="txAmount" type="text" inputmode="numeric" placeholder="Contoh: 50.000" required></div>
+    </div>
+    <div class="form-actions"><button class="primary" type="submit" id="saveTxBtn">SIMPAN</button><button class="plain hidden" type="button" id="cancelEditBtn">BATAL EDIT</button></div>
+   </form><div id="txError" class="error hidden"></div>
+  </div>
+ </section>
+ <section id="settingsPage" class="hidden">
+  <div class="panel"><h2>PENGATURAN PIN USER</h2><div class="muted">ADMIN dapat mengganti PIN ADMIN dan PIN ANGGOTA. PIN wajib tepat 4 digit angka.</div>
+   <form id="pinForm">
+    <div class="form-grid">
+     <div class="field"><label for="newAdminPin">PIN ADMIN BARU</label><input id="newAdminPin" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" placeholder="Kosongkan jika tidak diubah"></div>
+     <div class="field"><label for="newMemberPin">PIN ANGGOTA BARU</label><input id="newMemberPin" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" placeholder="Kosongkan jika tidak diubah"></div>
+    </div>
+    <div class="form-actions"><button class="primary" type="submit">SIMPAN PIN</button></div>
+   </form>
+   <div id="pinError" class="error hidden"></div>
+  </div>
+  <div class="panel"><h2>PENGATURAN NAMA ANGGOTA</h2><div class="muted">Kelola nama yang tersedia pada halaman INPUT.</div>
+   <form id="memberForm"><input type="hidden" id="memberId"><div class="field"><label for="memberName">NAMA ANGGOTA</label><input id="memberName" maxlength="80" placeholder="Masukkan nama anggota" required></div>
+   <div class="form-actions"><button class="primary" type="submit" id="saveMemberBtn">TAMBAH NAMA</button><button class="plain hidden" type="button" id="cancelMemberBtn">BATAL</button></div></form>
+   <div id="memberError" class="error hidden"></div>
+  </div>
+  <div class="panel"><div class="table-wrap"><table><thead><tr><th>NAMA</th><th style="text-align:right">AKSI</th></tr></thead><tbody id="memberRows"></tbody></table></div></div>
+ </section>
+ <div class="info">Pembaruan data otomatis melalui Supabase Realtime. Pastikan koneksi internet aktif.</div>
+</main>
+</div>
+<div id="toast" class="toast hidden"><div class="toast-card"><span class="check">✓</span>DATA BERHASIL DISIMPAN</div></div>
+<script>
+/* ISI SUPABASE URL DAN ANON/PUBLISHABLE KEY SETELAH MENJALANKAN SQL. */
+const SUPABASE_URL = "https://kjcszqhbxaragdvtntvr.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_2WC_pn7kfnRVH9iOn2Fuyw_RNen1kOW";
+const INITIAL_MEMBERS = ["KHALID","YUSUF","DEWI","SAIDAH","IBAD","SANATI","MIJI","SLAMET","MAYUNIH","DEDE","ANISA","DAROJAH","RAFIFAH","FATIH","SADELIH","LILI","SABIL","ARDI","SIFAH","ARA","BIAN","HASAN","LIA","RAISA","HASTINA","SALBINI","ISTRI SALBINI","ANAK 1 SALBINI","ANAK 2 SALBINI","ANAK 3 SALBINI","MUSADIH","ZARWA","ARINA","AHMAD GEDE","SARMILIH","SATRIA"];
+let db=null, sessionToken=null, userRole=null, members=[], currentMember=null, realtimeChannel=null, refreshTimer=null;
+const $=id=>document.getElementById(id);
+const rupiah=n=>"Rp"+Number(n||0).toLocaleString("id-ID");
+const today=()=>new Date().toLocaleDateString("en-CA");
+function showError(id,msg){$(id).textContent=msg;$(id).classList.remove("hidden")}
+function clearError(id){$(id).textContent="";$(id).classList.add("hidden")}
+function rpc(name,args={}){return db.rpc(name,args)}
+async function login(){
+ const role=$("role").value,pin=$("pin").value;
+ $("loginError").classList.add("hidden");
+ if(!/^[0-9]{4}$/.test(pin)){showError("loginError","PIN harus tepat 4 digit angka.");return}
+ if(!db){showError("loginError","Konfigurasi Supabase belum diisi. Isi SUPABASE_URL dan SUPABASE_ANON_KEY pada file HTML.");return}
+ $("loginBtn").disabled=true;
+ try{const {data,error}=await rpc("cash_login",{p_role:role,p_pin:pin});if(error)throw error;if(!data)throw new Error("User atau PIN salah.");sessionToken=data;userRole=role;
+ $("loginView").classList.add("hidden");$("appView").classList.remove("hidden");$("roleLabel").textContent="AREA "+role;
+ $("adminNav").classList.toggle("hidden",role!=="ADMIN");
+ await loadMembers();await showDashboard();startRealtime();
+ }catch(e){showError("loginError",e.message||"Login gagal.")}finally{$("loginBtn").disabled=false}
+}
+async function loadMembers(){
+ const {data,error}=await rpc("cash_get_members",{p_token:sessionToken});if(error)throw error;members=data||[];
+ $("txName").innerHTML=members.map(m=>`<option value="${m.id}">${esc(m.name)}</option>`).join("");
+ renderMemberSettings();
+}
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function nav(page){
+ ["dashboard","input","settings","detail"].forEach(p=>$(p+"Page").classList.toggle("hidden",p!==page));
+ document.querySelectorAll("#adminNav button").forEach(b=>b.classList.toggle("active",b.dataset.page===page));
+}
+async function showDashboard(){
+ currentMember=null;nav("dashboard");
+ const {data,error}=await rpc("cash_get_dashboard",{p_token:sessionToken});if(error)throw error;
+ renderDashboard(data||[]);
+}
+function renderDashboard(data){
+ const q=$("searchBox").value.trim().toLowerCase();const filtered=data.filter(x=>x.name.toLowerCase().includes(q));
+ const total=data.reduce((s,x)=>s+Number(x.total||0),0);
+ $("grandTotal").textContent=rupiah(total);$("memberCount").textContent=String(data.length);
+ $("dashboardRows").innerHTML=filtered.map(x=>`<tr class="member-row" data-id="${x.id}"><td><button class="member-name" data-id="${x.id}">${esc(x.name)}</button></td><td class="amount">${rupiah(x.total)}</td></tr>`).join("");
+ $("dashboardEmpty").classList.toggle("hidden",filtered.length!==0);
+ $("dashboardRows").querySelectorAll("[data-id]").forEach(el=>el.addEventListener("click",()=>openDetail(el.dataset.id)));
+}
+async function openDetail(id){
+ const m=members.find(x=>x.id===id);if(!m)return;currentMember=m;nav("detail");
+ $("detailMemberName").textContent=m.name;
+ const {data,error}=await rpc("cash_get_member_detail",{p_token:sessionToken,p_member_id:id});if(error){alert(error.message);return}
+ const rows=data||[];$("detailTotal").textContent=rupiah(rows.reduce((s,x)=>s+Number(x.amount),0));$("detailCount").textContent=String(rows.length);
+ $("detailActionHead").classList.toggle("hidden",userRole!=="ADMIN");
+ $("detailRows").innerHTML=rows.map(x=>`<tr><td>${new Date(x.transaction_date+"T00:00:00").toLocaleDateString("id-ID",{day:"2-digit",month:"long",year:"numeric"})}</td><td class="amount">${rupiah(x.amount)}</td><td class="${userRole==="ADMIN"?"":"hidden"}"><div class="actions"><button class="soft" data-edit="${x.id}">EDIT</button><button class="danger" data-delete="${x.id}">HAPUS</button></div></td></tr>`).join("");
+ $("detailEmpty").classList.toggle("hidden",rows.length!==0);
+ $("detailRows").querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>editTransaction(rows.find(x=>x.id===b.dataset.edit)));
+ $("detailRows").querySelectorAll("[data-delete]").forEach(b=>b.onclick=()=>deleteTransaction(b.dataset.delete));
+}
+function showToast(){ $("toast").classList.remove("hidden");setTimeout(()=>$("toast").classList.add("hidden"),1900)}
+function parseAmount(v){return Number(String(v).replace(/[^0-9]/g,""))}
+function resetTx(){ $("transactionId").value="";$("transactionForm").reset();$("txDate").value=today();$("inputHeading").textContent="INPUT TRANSAKSI";$("saveTxBtn").textContent="SIMPAN";$("cancelEditBtn").classList.add("hidden");clearError("txError")}
+function editTransaction(x){
+ nav("input");$("transactionId").value=x.id;$("txDate").value=x.transaction_date;$("txName").value=x.member_id;$("txAmount").value=Number(x.amount).toLocaleString("id-ID");$("inputHeading").textContent="EDIT TRANSAKSI";$("saveTxBtn").textContent="SIMPAN PERUBAHAN";$("cancelEditBtn").classList.remove("hidden");
+}
+async function deleteTransaction(id){
+ if(!confirm("Hapus transaksi ini?"))return;
+ const {error}=await rpc("cash_delete_transaction",{p_token:sessionToken,p_transaction_id:id});if(error){alert(error.message);return}
+ await openDetail(currentMember.id);
+}
+function renderMemberSettings(){
+ $("memberRows").innerHTML=members.map(m=>`<tr><td>${esc(m.name)}</td><td><div class="actions"><button class="soft" data-member-edit="${m.id}">EDIT</button><button class="danger" data-member-delete="${m.id}">HAPUS</button></div></td></tr>`).join("");
+ $("memberRows").querySelectorAll("[data-member-edit]").forEach(b=>b.onclick=()=>{const m=members.find(x=>x.id===b.dataset.memberEdit);$("memberId").value=m.id;$("memberName").value=m.name;$("saveMemberBtn").textContent="SIMPAN PERUBAHAN";$("cancelMemberBtn").classList.remove("hidden")});
+ $("memberRows").querySelectorAll("[data-member-delete]").forEach(b=>b.onclick=async()=>{if(!confirm("Hapus nama "+members.find(x=>x.id===b.dataset.memberDelete).name+" dari daftar? Data transaksi yang sudah ada tetap dipertahankan."))return;const {error}=await rpc("cash_delete_member",{p_token:sessionToken,p_member_id:b.dataset.memberDelete});if(error){showError("memberError",error.message);return}await loadMembers();await refreshCurrent()});
+}
+async function refreshCurrent(){if(!$("dashboardPage").classList.contains("hidden"))await showDashboard();else if(currentMember)await openDetail(currentMember.id)}
+function startRealtime(){
+ if(realtimeChannel)db.removeChannel(realtimeChannel);
+ realtimeChannel=db.channel("cash-data-live").on("postgres_changes",{event:"*",schema:"public",table:"cash_transactions"},()=>refreshCurrent()).on("postgres_changes",{event:"*",schema:"public",table:"cash_members"},async()=>{await loadMembers();await refreshCurrent()}).subscribe();
+}
+async function logout(){
+ if(realtimeChannel)db.removeChannel(realtimeChannel);if(refreshTimer)clearInterval(refreshTimer);
+ if(sessionToken)await rpc("cash_logout",{p_token:sessionToken});
+ sessionToken=null;userRole=null;currentMember=null;$("appView").classList.add("hidden");$("loginView").classList.remove("hidden");$("pin").value="";$("adminNav").classList.add("hidden");nav("dashboard");
+}
+$("loginBtn").onclick=login;$("pin").addEventListener("input",e=>e.target.value=e.target.value.replace(/\D/g,"").slice(0,4));$("pin").addEventListener("keydown",e=>{if(e.key==="Enter")login()});
+$("logoutBtn").onclick=logout;$("searchBox").addEventListener("input",async()=>{const {data,error}=await rpc("cash_get_dashboard",{p_token:sessionToken});if(!error)renderDashboard(data||[])});
+$("backBtn").onclick=showDashboard;$("detailMemberName").onclick=showDashboard;
+document.querySelectorAll("#adminNav button").forEach(b=>b.onclick=()=>{nav(b.dataset.page);if(b.dataset.page==="input")resetTx();if(b.dataset.page==="settings")loadMembers()});
+$("transactionForm").onsubmit=async e=>{e.preventDefault();clearError("txError");const amount=parseAmount($("txAmount").value);if(!amount||amount<1){showError("txError","Masukkan nominal Rupiah yang valid.");return}
+ const args={p_token:sessionToken,p_transaction_id:$("transactionId").value||null,p_transaction_date:$("txDate").value,p_member_id:$("txName").value,p_amount:amount};
+ const {error}=await rpc("cash_save_transaction",args);if(error){showError("txError",error.message);return}resetTx();showToast();await loadMembers();await showDashboard()};
+$("txAmount").addEventListener("input",e=>{const n=parseAmount(e.target.value);e.target.value=n?n.toLocaleString("id-ID"):""});
+$("cancelEditBtn").onclick=resetTx;$("txDate").value=today();
+$("memberForm").onsubmit=async e=>{e.preventDefault();clearError("memberError");const {error}=await rpc("cash_save_member",{p_token:sessionToken,p_member_id:$("memberId").value||null,p_name:$("memberName").value.trim().toUpperCase()});if(error){showError("memberError",error.message);return}$("memberForm").reset();$("memberId").value="";$("saveMemberBtn").textContent="TAMBAH NAMA";$("cancelMemberBtn").classList.add("hidden");await loadMembers();await refreshCurrent()};
+$("cancelMemberBtn").onclick=()=>{$("memberForm").reset();$("memberId").value="";$("saveMemberBtn").textContent="TAMBAH NAMA";$("cancelMemberBtn").classList.add("hidden");clearError("memberError")};
+["newAdminPin","newMemberPin"].forEach(id=>$(id).addEventListener("input",e=>e.target.value=e.target.value.replace(/\\D/g,"").slice(0,4)));
+$("pinForm").onsubmit=async e=>{
+ e.preventDefault();clearError("pinError");
+ const adminPin=$("newAdminPin").value,memberPin=$("newMemberPin").value;
+ if(!adminPin&&!memberPin){showError("pinError","Masukkan PIN baru minimal salah satu.");return}
+ if((adminPin&&!/^[0-9]{4}$/.test(adminPin))||(memberPin&&!/^[0-9]{4}$/.test(memberPin))){showError("pinError","PIN harus tepat 4 digit angka.");return}
+ const {error}=await rpc("cash_update_pins",{p_token:sessionToken,p_admin_pin:adminPin||null,p_member_pin:memberPin||null});
+ if(error){showError("pinError",error.message);return}
+ $("pinForm").reset();alert("PIN USER BERHASIL DIPERBARUI.");
+};
+if(SUPABASE_URL.startsWith("http")&&!SUPABASE_ANON_KEY.startsWith("ISI_")){db=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{persistSession:false}})}
+</script>
+</body></html>
